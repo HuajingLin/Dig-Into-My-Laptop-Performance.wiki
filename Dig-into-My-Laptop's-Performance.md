@@ -18,7 +18,7 @@ This project aims to dig into my laptop's performance.
 >(3) Uses a standard microbenchmark timing tool.   
 >(4) The performance metric of matrix multiplication is the GFLOPS (Giga-Floating-point Operations Per Second).
     
-## 1. Naive Matrix multiplication:   
+## Stage 1: Naive Matrix multiplication:   
 Performance displayed after execution:        
 <img width="389" height="134" alt="Image" src="https://github.com/user-attachments/assets/df4cf1ad-76f6-4035-baaf-8f23b0c026f4" />   
 Each matrix multiplication was calculated few times and returns the fastest one. it is the standard way to filter out OS jitter/scheduling noise.   
@@ -48,4 +48,5 @@ Memory access is contiguous!
 ```
  ### (2) cache-blocked (tiled)
 processes the matrices in cache-sized blocks so each block's data stays resident in L1/L2 instead of being re-fetched from DRAM on every pass.
- 
+
+so it is 64-byte alignment required.
