@@ -23,17 +23,3 @@ Performance displayed after execution:
 <img width="389" height="134" alt="Image" src="https://github.com/user-attachments/assets/df4cf1ad-76f6-4035-baaf-8f23b0c026f4" />   
 Each matrix multiplication was calculated few times and returns the fastest one. it is the standard way to filter out OS jitter/scheduling noise.   
 What I care about is the "best performance this implementation can achieve."
-> [!NOTE]
-> 蓝色的通知信息框
-
-> [!TIP]
-> 绿色的提示信息框
-
-> [!WARNING]
-> 黄色的警告信息框
-
-> [!CAUTION]
-> 偏红色的注意信息框
-
-> [!IMPORTANT]
-> 紫色的重要信息框
