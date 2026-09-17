@@ -13,7 +13,7 @@ This project aims to dig into my laptop's performance.
 ### (1) Matrix multiplication performance testing is using square matrices.   
 ### (2) Matrix uses 64-byte aligned memory allocation.   
 ### (3) Uses a standard microbenchmark timing tool.
-### (4) performance metric of matrix multiplication is the GFLOPS (Giga-Floating-point Operations Per Second).
+### (4) The performance metric of matrix multiplication is the GFLOPS (Giga-Floating-point Operations Per Second).
     
 ## 1. Naive Matrix multiplication:   
 Performance displayed after execution:        
