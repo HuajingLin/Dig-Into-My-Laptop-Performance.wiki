@@ -74,13 +74,24 @@ Process the matrix in blocks sized to fit the cache, so that the data for each b
 This allows the CPU to repeatedly $\color{red}{\text{reuse data}}$ that has already been brought into the cache, rather than fetching it from DRAM on every traversal.   
 In other words, don’t waste time moving data when you could be spending that time processing it.   
 
-So, when allocating memory for the matrix, we should ensure **$\color{red}{\text{64-byte alignment}}$** at first.     
-$\color{purple}{\text{Why 64-byte alignment?}}$ Because on modern x86 CPUs, the L1/L2/L3 caches typically use a **64-byte cache line** as $\color{red}{\text{the basic unit of data transfer}}$.
+So, when allocating memory for the matrix, we should ensure **$\color{red}{\text{64-byte alignment}}$** at first.    
+    
+* $\color{purple}{\text{Why 64-byte alignment?}}$ Because on modern x86 CPUs, the L1/L2/L3 caches typically use a **64-byte cache line** as $\color{red}{\text{the basic unit of data transfer}}$.
 
-#### $\color{orange}{\text{Note: 64-byte alignment ≠ allocating 64 bytes}}$
+* $\color{orange}{\text{Note: 64-byte alignment ≠ allocating 64 bytes}}$   
+This is one of the easiest things to get confused about.   
+&emsp; (a) The returned address is a multiple of 64 — this is **alignment**.   
+&emsp; (b) The allocated memory size is a multiple of 64. Any extra bytes are **internal padding**; they are not used, but are simply there to satisfy the interface requirements.
 
-This is one of the easiest things to get confused about.
-* The returned address is a multiple of 64 — this is **alignment**.
-* The allocated memory size is a multiple of 64. Any extra bytes are **internal padding**; they are not used, but are simply there to satisfy the interface requirements.
+64-byte alignment implement
+```diff
+# round up to a multiple of the alignment, as required by std::aligned_alloc
+std::size_t alloc_bytes = (bytes + 63) & ~std::size_t(63);
+```
+An equivalent, more intuitive, but slower way to write it is:
+```diff
+# C++
+std::size_t alloc_bytes = ((bytes + 63) / 64) * 64;
+```
 
 
