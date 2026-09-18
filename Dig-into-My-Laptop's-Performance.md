@@ -18,15 +18,15 @@ This project aims to dig into my laptop's performance.
 >(3) Uses a standard microbenchmark timing tool.   
 >(4) The performance metric of matrix multiplication is the GFLOPS (Giga-Floating-point Operations Per Second).
     
-## Stage 1: Naive Matrix multiplication:   
+# Stage 1: Naive Matrix multiplication:   
 Performance displayed after execution:        
 <img width="389" height="134" alt="Image" src="https://github.com/user-attachments/assets/df4cf1ad-76f6-4035-baaf-8f23b0c026f4" />   
 Each matrix multiplication was calculated few times and returns the fastest one. it is the standard way to filter out OS jitter/scheduling noise.   
 What I care about is the "best performance this implementation can achieve."
 
-## Stage 2: loop-reordered (i-k-j) + cache-blocked (tiled)    (matmul_tiled.cpp)
-### $\color{purple}{\text{Why this design?}}$
-### (1) Naive matrix multiplication (i-j-k) : 
+# Stage 2: loop-reordered (i-k-j) + cache-blocked (tiled)    (matmul_tiled.cpp)
+## $\color{purple}{\text{Why this design?}}$
+## (1) Naive matrix multiplication (i-j-k) : 
 ```diff
 # textbook triple-nested loop, i-j-k order.
 void matmul_naive(const float* A, const float* B, float* C, std::size_t n) {
@@ -45,7 +45,7 @@ For fixed i, j, we walk k across a full row of A (fine, unit stride) but a full 
 a column of B no longer fits in cache, every single access to B[k*n + j] is a cache miss. $\color{red}{\text{Cache misses become a major factor affecting performance.}}$   
 Without altering the calculation results, just change the order of the i, j, and k loops to ensure that CPU memory access is as contiguous as possible.   
    
-### (2) loop-reordered (i-k-j) : 
+## (2) loop-reordered (i-k-j) : 
 ```diff   
 # textbook triple-nested loop, i-k-j order
  for (int i = 0; i < N; i++) {
@@ -69,8 +69,8 @@ However, this incurs the overhead of transposition. Furthermore, if matrix B can
 Therefore, modifying the algorithm itself is the most cost-effective approach.   
 
 
-### (3) cache-blocked (tiled)
-Process the matrix in blocks sized to fit the cache, so that the data for each block can $\color{red}{\text{reside in the L1/L2 cache}}$.    
+## (3) cache-blocked (tiled)
+Divide the matrix into small blocks that fit the cache size, so that the data for each block can $\color{red}{\text{reside in the L1/L2 cache}}$.    
 This allows the CPU to repeatedly $\color{red}{\text{reuse data}}$ that has already been brought into the cache, rather than fetching it from DRAM on every traversal.   
 In other words, don’t waste time moving data when you could be spending that time processing it.   
 
@@ -83,7 +83,7 @@ This is one of the easiest things to get confused about.
 &emsp; (a) The returned address is a multiple of 64 — this is **alignment**.   
 &emsp; (b) The allocated memory size is a multiple of 64. Any extra bytes are **internal padding**; they are not used, but are simply there to satisfy the interface requirements.
 
-64-byte alignment implement
+### (3.1) 64-byte alignment implement
 ```diff
 # round up to a multiple of the alignment, as required by std::aligned_alloc
 std::size_t alloc_bytes = (bytes + 63) & ~std::size_t(63);
@@ -94,4 +94,31 @@ An equivalent, more intuitive, but slower way to write it is:
 std::size_t alloc_bytes = ((bytes + 63) / 64) * 64;
 ```
 
+### (3.2) blocking / tiling
+```diff
+Divide the matrix into small blocks
+A =   
+┌──────┬──────┬──────┬──────┐   
+│ A00  │ A01  │ A02  │ A03  │   
+├──────┼──────┼──────┼──────┤   
+│ A10  │ A11  │ A12  │ A13  │   
+├──────┼──────┼──────┼──────┤   
+│ A20  │ A21  │ A22  │ A23  │   
+├──────┼──────┼──────┼──────┤   
+│ A30  │ A31  │ A32  │ A33  │   
+└──────┴──────┴──────┴──────┘   
+```
+It thus becomes the multiplication of matrix blocks.
+```diff
+        B
+       B00 B01 B02 B03
+      ┌───┬───┬───┬───┐
+A00   │   │   │   │   │
+A01   │   │   │   │   │
+A02   │   │   │   │   │
+A03   │   │   │   │   │
+      └───┴───┴───┴───┘
+
+C00 = A00×B00 + A01×B10 + A02×B20 + A03×B30
+```
 
