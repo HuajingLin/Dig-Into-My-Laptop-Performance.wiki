@@ -25,7 +25,7 @@ Each matrix multiplication was calculated few times and returns the fastest one.
 What I care about is the "best performance this implementation can achieve."
 
 ## Stage 2: loop-reordered (i-k-j) + cache-blocked (tiled)    (matmul_tiled.cpp)
-### $\color{purple}{\text{Why adopt this design?}}$
+### $\color{purple}{\text{Why this design?}}$
 ### (1) Naive matrix multiplication (i-j-k) : 
 ```diff
 # textbook triple-nested loop, i-j-k order.
@@ -63,16 +63,24 @@ Then, as j increments:
 &emsp;B[0][j]   
 $\color{red}{\text{Memory access is contiguous!}}$
 
-### (3) Why not simply transpose matrix B?
+* $\color{purple}{\text{Why not simply transpose matrix B?}}$   
 This also allows for more continuous memory access—a very common optimization technique in high-performance matrix multiplication.   
 However, this incurs the overhead of transposition. Furthermore, if matrix B cannot be modified, data copying is also required.   
 Therefore, modifying the algorithm itself is the most cost-effective approach.   
 
 
-### (4) cache-blocked (tiled)
+### (3) cache-blocked (tiled)
 Process the matrix in blocks sized to fit the cache, so that the data for each block can $\color{red}{\text{reside in the L1/L2 cache}}$.    
 This allows the CPU to repeatedly $\color{red}{\text{reuse data}}$ that has already been brought into the cache, rather than fetching it from DRAM on every traversal.   
 In other words, don’t waste time moving data when you could be spending that time processing it.   
 
 So, when allocating memory for the matrix, we should ensure **$\color{red}{\text{64-byte alignment}}$** at first.     
-$\color{red}{\text{Why 64-byte alignment}}$? Because on modern x86 CPUs, the L1/L2/L3 caches typically use a **64-byte cache line** as $\color{red}{\text{the basic unit of data transfer}}$.
+$\color{purple}{\text{Why 64-byte alignment?}}$ Because on modern x86 CPUs, the L1/L2/L3 caches typically use a **64-byte cache line** as $\color{red}{\text{the basic unit of data transfer}}$.
+
+#### $\color{orange}{\text{Note: 64-byte alignment ≠ allocating 64 bytes}}$
+
+This is one of the easiest things to get confused about.
+* The returned address is a multiple of 64 — this is **alignment**.
+* The allocated memory size is a multiple of 64. Any extra bytes are **internal padding**; they are not used, but are simply there to satisfy the interface requirements.
+
+
