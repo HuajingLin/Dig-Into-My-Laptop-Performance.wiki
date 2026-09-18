@@ -75,7 +75,7 @@ This allows the CPU to repeatedly $\color{red}{\text{reuse data}}$ that has alre
 In other words, don’t waste time moving data when you could be spending that time processing it.   
 
 So, when allocating memory for the matrix, we should ensure **$\color{red}{\text{64-byte alignment}}$** at first.    
-    
+### (3.1) 64-byte alignment
 * $\color{purple}{\text{Why 64-byte alignment?}}$ Because on modern x86 CPUs, the L1/L2/L3 caches typically use a **64-byte cache line** as $\color{red}{\text{the basic unit of data transfer}}$.
 
 * $\color{orange}{\text{Note: 64-byte alignment ≠ allocating 64 bytes}}$   
@@ -83,7 +83,9 @@ This is one of the easiest things to get confused about.
 &emsp; (a) The returned address is a multiple of 64 — this is **alignment**.   
 &emsp; (b) The allocated memory size is a multiple of 64. Any extra bytes are **internal padding**; they are not used, but are simply there to satisfy the interface requirements.
 
-### (3.1) 64-byte alignment implement
+Memory alignment solves the issue of the starting address of data in memory and enables the hardware to load data efficiently.   
+   
+Code implement
 ```diff
 # round up to a multiple of the alignment, as required by std::aligned_alloc
 std::size_t alloc_bytes = (bytes + 63) & ~std::size_t(63);
@@ -95,6 +97,8 @@ std::size_t alloc_bytes = ((bytes + 63) / 64) * 64;
 ```
 
 ### (3.2) blocking / tiling
+Blocking solves the issues of how to place data into the cache and how to reuse it.   
+   
 ```diff
 Divide the matrix into small blocks
 A =   
@@ -121,4 +125,58 @@ A03   │   │   │   │   │
 
 C00 = A00×B00 + A01×B10 + A02×B20 + A03×B30
 ```
+Code implement
+```diff
+# textbook triple-nested loop, i-k-j order
+for (int ii = 0; ii < N; ii += BLOCK) {
+    for (int kk = 0; kk < N; kk += BLOCK) {
+        for (int jj = 0; jj < N; jj += BLOCK) {
 
+            for (int i = ii; i < ii + BLOCK; i++) { //computation within the block
+                for (int k = kk; k < kk + BLOCK; k++) {
+                    for (int j = jj; j < jj + BLOCK; j++) {
+
+                        C[i][j] += A[i][k] * B[k][j];
+
+                    }
+                }
+            }
+
+        }
+    }
+}
+```
+```diff
+# code in the project
+void matmul_tiled(const float* A, const float* B, float* C, std::size_t n, std::size_t tile_size) {
+    for (std::size_t ii = 0; ii < n; ii += tile_size) {     //Cut into block
+        std::size_t i_max = std::min(ii + tile_size, n);    //The end boundary of the tile. This handles the case where n is not divisible by tile_size.
+        for (std::size_t kk = 0; kk < n; kk += tile_size) {
+            std::size_t k_max = std::min(kk + tile_size, n);
+            for (std::size_t jj = 0; jj < n; jj += tile_size) {
+                std::size_t j_max = std::min(jj + tile_size, n);
+
+                for (std::size_t i = ii; i < i_max; ++i) {  //computation within the block
+                    for (std::size_t k = kk; k < k_max; ++k) {
+                        float a_ik = A[i * n + k];
+                        const float* b_row = &B[k * n];     //The address of B is calculated in advance.
+                        float* c_row = &C[i * n];
+                        for (std::size_t j = jj; j < j_max; ++j) {
+                            c_row[j] += a_ik * b_row[j];
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+```
+$\color{red}{\text{The difference}}$ is that my code is doing some address/index calculation once instead of repeatedly.
+   
+$\color{purple}{\text{ Why a-ik is useful?}}$   
+loading it once makes the intent explicit and can help the compiler optimize.
+   
+$\color{purple}{\text{Why b-row and c-row are particularly useful?}}$  
+instead of repeatedly calculating:
+k * n + j
+i * n + j
