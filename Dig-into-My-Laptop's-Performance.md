@@ -184,14 +184,34 @@ i * n + j
 So blocking makes CPU repeatedly works on smaller regions.   
 The goal is to keep the currently active portions of A, B, and C in the CPU's cache for as long as possible.   
 The computational complexity remains, but the memory behavior is substantially better.   
-Overall, this is a solid implementation: tiling + boundary handling + row pointers + reuse of A[i][k] + contiguous inner-loop accesses.   
+Overall, this implementation is done: tiling + boundary handling + row pointers + reuse of A[i][k] + contiguous inner-loop accesses.  
    
 ## (4) Sample output (11th Gen Intel i7-1185G7):   
 
-<img width="661" height="134" alt="Image" src="https://github.com/user-attachments/assets/94513181-f45b-48d3-9a83-d7a00c50e24a" />
-
+```diff
+# tile size: 32 
+n        naive (s / GFLOP/s) tiled (s / GFLOP/s) speedup    max|diff|
+ ----------------------------------------------------------------------
+128       0.002 / 2.05       0.000 / 25.28      12.34x    2.86e-06
+256       0.014 / 2.45       0.001 / 25.40      10.38x    7.63e-06
+512       0.119 / 2.25       0.014 / 19.74       8.78x    1.14e-05
+768       0.421 / 2.15       0.036 / 24.95      11.58x    1.62e-05
+1024      2.050 / 1.05       0.120 / 17.94      17.12x    2.67e-05
+```
 `max|diff|` is the largest absolute difference between the naive and tiled results.   
 it should stay tiny (floating-point rounding only). If it's large, the tiled implementation has a bug.   
+
+```diff
+# tile size: 64 
+n        naive (s / GFLOP/s) tiled (s / GFLOP/s) speedup    max|diff|
+ ----------------------------------------------------------------------
+128       0.002 / 1.74       0.000 / 26.95      15.47x    2.86e-06
+256       0.014 / 2.46       0.001 / 27.43      11.16x    7.63e-06
+512       0.118 / 2.28       0.011 / 25.40      11.14x    1.14e-05
+768       0.420 / 2.16       0.034 / 26.51      12.29x    1.62e-05
+1024      2.014 / 1.07       0.093 / 23.15      21.71x    2.67e-05
+```
+
 
 >[!IMPORTANT]
 > In conclusion:   
