@@ -26,26 +26,44 @@ What I care about is the "best performance this implementation can achieve."
 
 ## Stage 2: loop-reordered (i-k-j) + cache-blocked (tiled)    (matmul_tiled.cpp)
 ### Why this design?
-### (1) loop-reordered (i-k-j) : 
-Because naive matmul walks `B` column-wise in the innermost loop, cache misses dominate once matrix size grows past a few hundred.
-Without altering the calculation results,just change the order of the i, j, and k loops to ensure that CPU memory access is as contiguous as possible.
+### (1) Naive matrix multiplication (i-j-k) : 
 ```diff
-+ for (int i = 0; i < N; i++) {
-+     for (int k = 0; k < N; k++) {
-+        for (int j = 0; j < N; j++) {
+# textbook triple-nested loop, i-j-k order.
+void matmul_naive(const float* A, const float* B, float* C, std::size_t n) {
+     for (std::size_t i = 0; i < n; ++i) {
+         for (std::size_t j = 0; j < n; ++j) {
+             float sum = 0.0f;
+             for (std::size_t k = 0; k < n; ++k) {
+-                sum += A[i * n + k] * B[k * n + j];
+             }
+-            C[i * n + j] = sum;
+         }
+     }
+}
+``` 
+For fixed i, j, we walk k across a full row of A (fine, unit stride) but a full COLUMN of B (stride = n floats). Once n is large enough that   
+a column of B no longer fits in cache, every single access to B[k*n+j] is a cache miss. $\color{red}{\text{Cache misses become a major factor affecting performance.}}$   
+Without altering the calculation results,just change the order of the i, j, and k loops to ensure that CPU memory access is as contiguous as possible.   
+   
+### (2) loop-reordered (i-k-j) : 
+```diff   
+# textbook triple-nested loop, i-k-j order
+ for (int i = 0; i < N; i++) {
+     for (int k = 0; k < N; k++) {
+        for (int j = 0; j < N; j++) {
 -             C[i][j] += A[i][k] * B[k][j];
-+         }
-+     }
-+ }
-
-Fix i = 0 and k = 0.
-Then, as j increments:
-C[0][j]
-A[0][0]
-B[0][j]
-Memory access is contiguous!
-
+         }
+     }
+ }
 ```
+Fix i = 0 and k = 0.   
+Then, as j increments:   
+&emsp;C[0][j]   
+&emsp;A[0][0]   
+&emsp;B[0][j]   
+$\color{red}{\text{Memory access is contiguous!}}$
+
+
  ### (2) cache-blocked (tiled)
 processes the matrices in cache-sized blocks so each block's data stays resident in L1/L2 instead of being re-fetched from DRAM on every pass.
 
