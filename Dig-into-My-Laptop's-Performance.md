@@ -180,3 +180,19 @@ $\color{purple}{\text{Why b-row and c-row are particularly useful?}}$
 instead of repeatedly calculating:
 k * n + j
 i * n + j
+
+So blocking makes CPU repeatedly works on smaller regions.   
+The goal is to keep the currently active portions of A, B, and C in the CPU's cache for as long as possible.   
+The computational complexity remains, but the memory behavior is substantially better.   
+Overall, this is a solid implementation: tiling + boundary handling + row pointers + reuse of A[i][k] + contiguous inner-loop accesses.   
+   
+## (4) Sample output (11th Gen Intel i7-1185G7):   
+
+<img width="661" height="134" alt="Image" src="https://github.com/user-attachments/assets/94513181-f45b-48d3-9a83-d7a00c50e24a" />
+
+`max|diff|` is the largest absolute difference between the naive and tiled results.   
+it should stay tiny (floating-point rounding only). If it's large, the tiled implementation has a bug.   
+
+>[!IMPORTANT]
+> In conclusion:   
+> Based on the data, Stage 2: loop-reordered (i-k-j) + cache-blocked (tiled) boosts performance by $\color{red}{\text{10 to 20 times}}$.
