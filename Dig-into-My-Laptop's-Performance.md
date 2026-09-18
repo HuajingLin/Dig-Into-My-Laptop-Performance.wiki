@@ -189,7 +189,7 @@ Overall, this implementation is done: tiling + boundary handling + row pointers 
 ## (4) Sample output (11th Gen Intel i7-1185G7):   
 
 ```diff
-# tile size: 32 
+- tile size: 32 
 n        naive (s / GFLOP/s) tiled (s / GFLOP/s) speedup    max|diff|
  ----------------------------------------------------------------------
 128       0.002 / 2.05       0.000 / 25.28      12.34x    2.86e-06
@@ -202,7 +202,7 @@ n        naive (s / GFLOP/s) tiled (s / GFLOP/s) speedup    max|diff|
 it should stay tiny (floating-point rounding only). If it's large, the tiled implementation has a bug.   
 
 ```diff
-# tile size: 64 
+- tile size: 64 
 n        naive (s / GFLOP/s) tiled (s / GFLOP/s) speedup    max|diff|
  ----------------------------------------------------------------------
 128       0.002 / 1.74       0.000 / 26.95      15.47x    2.86e-06
@@ -211,8 +211,38 @@ n        naive (s / GFLOP/s) tiled (s / GFLOP/s) speedup    max|diff|
 768       0.420 / 2.16       0.034 / 26.51      12.29x    1.62e-05
 1024      2.014 / 1.07       0.093 / 23.15      21.71x    2.67e-05
 ```
-
-
+```diff
+- tile size: 128 
+n        naive (s / GFLOP/s) tiled (s / GFLOP/s) speedup    max|diff|
+ ----------------------------------------------------------------------
+128       0.002 / 1.96       0.000 / 34.26      17.49x    2.86e-06
+256       0.014 / 2.45       0.001 / 33.68      13.75x    7.63e-06
+512       0.119 / 2.26       0.009 / 30.03      13.31x    1.14e-05
+768       0.422 / 2.15       0.030 / 30.45      14.20x    1.62e-05
+1024      2.052 / 1.05       0.079 / 27.23      26.03x    2.67e-05
+```
+```diff
+- tile size: 128
+n        naive (s / GFLOP/s) tiled (s / GFLOP/s) speedup    max|diff|
+ ---------------------------------------------------------------------
+256       0.014 / 2.44       0.001 / 33.72      13.80x    5.72e-06
+512       0.118 / 2.28       0.009 / 30.28      13.26x    9.54e-06
+768       0.422 / 2.15       0.030 / 30.00      13.98x    1.72e-05
+1024      2.044 / 1.05       0.079 / 27.22      25.90x    1.91e-05
+1536      7.792 / 0.93       0.269 / 26.91      28.93x    2.67e-05 <---
+```
+```diff
+- tile size: 256
+n        naive (s / GFLOP/s) tiled (s / GFLOP/s) speedup    max|diff|
+ ---------------------------------------------------------------------
+256       0.014 / 2.43       0.001 / 30.36      12.51x    5.72e-06
+512       0.120 / 2.25       0.009 / 29.07      12.94x    9.54e-06
+768       0.430 / 2.11       0.034 / 26.80      12.71x    1.72e-05
+1024      2.065 / 1.04       0.083 / 25.88      24.89x    1.91e-05
+1536      7.814 / 0.93       0.281 / 25.82      27.84x    2.67e-05
+```
 >[!IMPORTANT]
 > In conclusion:   
-> Based on the data, Stage 2: loop-reordered (i-k-j) + cache-blocked (tiled) boosts performance by $\color{red}{\text{10 to 20 times}}$.
+> Based on the data, Stage 2: loop-reordered (i-k-j) + cache-blocked (tiled):   
+> a. Performance improvement of $\color{red}{\text{10 to 30 times}}$.   
+> b. $\color{red}{\text{Tile size: 128}}$ is the value that best matches my laptop CPU's L1/L2 cache size.   
