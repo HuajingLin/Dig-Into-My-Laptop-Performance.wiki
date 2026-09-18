@@ -25,7 +25,7 @@ Each matrix multiplication was calculated few times and returns the fastest one.
 What I care about is the "best performance this implementation can achieve."
 
 ## Stage 2: loop-reordered (i-k-j) + cache-blocked (tiled)    (matmul_tiled.cpp)
-### Why this design?
+### $\color{purple}{\text{Why adopt this design?}}$
 ### (1) Naive matrix multiplication (i-j-k) : 
 ```diff
 # textbook triple-nested loop, i-j-k order.
@@ -42,8 +42,8 @@ void matmul_naive(const float* A, const float* B, float* C, std::size_t n) {
 }
 ``` 
 For fixed i, j, we walk k across a full row of A (fine, unit stride) but a full COLUMN of B (stride = n floats). Once n is large enough that   
-a column of B no longer fits in cache, every single access to B[k*n+j] is a cache miss. $\color{red}{\text{Cache misses become a major factor affecting performance.}}$   
-Without altering the calculation results,just change the order of the i, j, and k loops to ensure that CPU memory access is as contiguous as possible.   
+a column of B no longer fits in cache, every single access to B[k*n + j] is a cache miss. $\color{red}{\text{Cache misses become a major factor affecting performance.}}$   
+Without altering the calculation results, just change the order of the i, j, and k loops to ensure that CPU memory access is as contiguous as possible.   
    
 ### (2) loop-reordered (i-k-j) : 
 ```diff   
@@ -63,8 +63,16 @@ Then, as j increments:
 &emsp;B[0][j]   
 $\color{red}{\text{Memory access is contiguous!}}$
 
+### (3) Why not simply transpose matrix B?
+This also allows for more continuous memory access—a very common optimization technique in high-performance matrix multiplication.   
+However, this incurs the overhead of transposition. Furthermore, if matrix B cannot be modified, data copying is also required.   
+Therefore, modifying the algorithm itself is the most cost-effective approach.   
 
- ### (2) cache-blocked (tiled)
-processes the matrices in cache-sized blocks so each block's data stays resident in L1/L2 instead of being re-fetched from DRAM on every pass.
 
-so it is 64-byte alignment required.
+### (4) cache-blocked (tiled)
+Process the matrix in blocks sized to fit the cache, so that the data for each block can $\color{red}{\text{reside in the L1/L2 cache}}$.    
+This allows the CPU to repeatedly $\color{red}{\text{reuse data}}$ that has already been brought into the cache, rather than fetching it from DRAM on every traversal.   
+In other words, don’t waste time moving data when you could be spending that time processing it.   
+
+So, when allocating memory for the matrix, we should ensure **$\color{red}{\text{64-byte alignment}}$** at first.     
+$\color{red}{\text{Why 64-byte alignment}}$? Because on modern x86 CPUs, the L1/L2/L3 caches typically use a **64-byte cache line** as $\color{red}{\text{the basic unit of data transfer}}$.
