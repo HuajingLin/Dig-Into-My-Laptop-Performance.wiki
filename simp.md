@@ -4,7 +4,7 @@
 
 $\color{orange}{\text{Performance improved by 1.5 times.}}$
 
-**AVX-512 Microarchitecture Design**
+## AVX-512 Microarchitecture Design   
 Use `<immintrin.h>` to hand-write a micro-kernel (e.g., an **8 × 32** core unrolling).
 
 By using instructions such as `_mm512_load_ps` and `_mm512_fmadd_ps`, fully utilize the CPU’s **32 512-bit vector registers (zmm0–zmm31)** to hide instruction latency.
@@ -14,7 +14,7 @@ By using instructions such as `_mm512_load_ps` and `_mm512_fmadd_ps`, fully util
 * **Vectorization** → transforming element-by-element processing into group processing
 * **SIMD** → processing the entire group of data with a single instruction
 
-$\color{red}{\text{AVX512 FMA:}}$   
+## $\color{green}{\text{AVX512 FMA:}}$   
 FMA = Fused Multiply-Add   
 Perform a multiplication and an addition on each element simultaneously.
 ```diff
@@ -54,7 +54,10 @@ c ──────┤  [16 float]         │
              Write back to c
 ```
 
-$\color{red}{\text{verify vectorization actually happened:}}$    
+### $\color{red}{\text{verify vectorization actually happened:}}$    
+use "add_compile_options(-fopt-info-vec-optimized)" in CMakeLists.txt
+
+If it displays:   
 /src/matmul_naive.cpp:8:39: optimized: loop vectorized using 16 byte vectors   
 /src/matmul_tiled.cpp:22:52: optimized: loop vectorized using 32 byte vectors    
 /src/matmul_tiled.cpp:22:52: optimized:  loop versioned for vectorization because of possible aliasing    
@@ -63,8 +66,9 @@ $\color{red}{\text{verify vectorization actually happened:}}$
 /src/matmul_simd.cpp:50:34: optimized:  loop versioned for vectorization because of possible aliasing    
 /src/matmul_simd.cpp:50:34: optimized: loop vectorized using 16 byte vectors    
 
-$\color{green}{\text{This demonstrates that the compiler is indeed using 256-bit vectors.}}$
+### $\color{green}{\text{This demonstrates that the compiler is indeed using 256-bit vectors.}}$
 
+## Sample output (11th Gen Intel i7-1185G7):
 ```diff
 # SIMD AVX256
 n      naive GFLOP/s    tiled GFLOP/s    simd GFLOP/s     tiled/nv  simd/tld
@@ -85,3 +89,5 @@ n      naive GFLOP/s    tiled GFLOP/s    simd GFLOP/s     tiled/nv  simd/tld
 1024   0.93             25.24            30.69            27.28x    1.22x  (max|diff|=1.9e-05)
 1536   0.78             23.53            34.38            30.11x    1.46x  (max|diff|=2.7e-05)
 ```
+> [!IMPORTANT]
+> SIMD another ~1.1-1.5x over tiled (memory bandwidth, not FMA throughput, is the bottleneck at this problem size)
