@@ -1,5 +1,58 @@
+# Stage 3: SIMD (Single Instruction, Multiple Data)
 
+ (src/matmul_simd.cpp): same tile/loop structure as Stage 2, but the innermost `j` loop is hand-vectorized with AVX512 FMA intrinsics — 16 floats processed per instruction instead of 1, with the multiply and add fused into a single op (`_mm512_fmadd_ps`). Falls back to a scalar loop at compile time if AVX512 + FMA isn't available, so the project still builds everywhere, just without the speedup.
 
+$\color{orange}{\text{Performance improved by 1.5 times.}}$
+
+**AVX-512 Microarchitecture Design**
+Use `<immintrin.h>` to hand-write a micro-kernel (e.g., an **8 × 32** core unrolling).
+
+By using instructions such as `_mm512_load_ps` and `_mm512_fmadd_ps`, fully utilize the CPU’s **32 512-bit vector registers (zmm0–zmm31)** to hide instruction latency.
+
+* **Scalar** → one data element
+* **Vector** → a group of data elements
+* **Vectorization** → transforming element-by-element processing into group processing
+* **SIMD** → processing the entire group of data with a single instruction
+
+$\color{red}{\text{AVX512 FMA:}}$   
+FMA = Fused Multiply-Add   
+Perform a multiplication and an addition on each element simultaneously.
+```diff
+# Code in the project
+ __m512  a_vec = _mm512_set1_ps(a_ik);      //broadcast a float to 16 units
+    std::size_t j = jj;
+    for (; j < j_vec_end; j += kLanes) {    //One float is 32 bit, 512 / 32 = 16
+         __m512  b_vec = _mm512_loadu_ps(&b_row[j]);  //load a float for 16 times
+         __m512  c_vec = _mm512_loadu_ps(&c_row[j]);  // ~
+         c_vec = _mm512_fmadd_ps(a_vec, b_vec, c_vec);   //core: Fused Multiply-Add completed 8 floats a time.
+         _mm512_storeu_ps(&c_row[j], c_vec);         // store to C
+    }
+```
+
+It can be understood as:   
+```diff 
+                 a_ik
+                   │
+                   ▼
+            broadcast 8 个 a
+                   │
+                   ▼
+        ┌─────────────────────┐
+        │                     │
+        │  AVX512 Main loop   │
+        │                     │
+b ──────┤  [16 float]         │
+        │       ×             │
+a ──────┤  [16 same 'a']      │
+        │       +             │
+c ──────┤  [16 float]         │
+        │                     │
+        │  FMA completes 16   │
+        └─────────┬───────────┘
+                  │
+                  ▼
+             Write back to c
+```
 
 $\color{red}{\text{verify vectorization actually happened:}}$    
 /src/matmul_naive.cpp:8:39: optimized: loop vectorized using 16 byte vectors   
