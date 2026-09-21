@@ -339,4 +339,5 @@ n      naive GFLOP/s    tiled GFLOP/s    simd GFLOP/s     tiled/nv  simd/tld
 1536   0.78             23.53            34.38            30.11x    1.46x  (max|diff|=2.7e-05)
 ```
 > [!IMPORTANT]
+> In conclusion:   
 > SIMD another ~1.1-1.5x over tiled (memory bandwidth, not FMA throughput, is the bottleneck at this problem size)
