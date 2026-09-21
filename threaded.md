@@ -1,3 +1,5 @@
+# Stage 4: threaded optimization
+
 ```diff
 - hardware_concurrency() reports 8 threads
 
