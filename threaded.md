@@ -41,5 +41,5 @@ n      naive GFLOP/s    tiled GFLOP/s    simd GFLOP/s     threaded GFLOP/s tiled
 
 
 > [!IMPORTANT]
-> In conclusion:
+> In conclusion:   
 > Stage 4: threaded, performance improvement of 2 to 4 times.
