@@ -127,7 +127,7 @@ C00 = A00×B00 + A01×B10 + A02×B20 + A03×B30
 ```
 Code implement
 ```diff
-# textbook triple-nested loop, i-k-j order
+# textbook Six-level nested loop, i-k-j order
 for (int ii = 0; ii < N; ii += BLOCK) {
     for (int kk = 0; kk < N; kk += BLOCK) {
         for (int jj = 0; jj < N; jj += BLOCK) {
@@ -147,7 +147,7 @@ for (int ii = 0; ii < N; ii += BLOCK) {
 }
 ```
 ```diff
-# code in the project
+# code in the project (Six-level nested loop)
 void matmul_tiled(const float* A, const float* B, float* C, std::size_t n, std::size_t tile_size) {
     for (std::size_t ii = 0; ii < n; ii += tile_size) {     //Cut into block
         std::size_t i_max = std::min(ii + tile_size, n);    //The end boundary of the tile. This handles the case where n is not divisible by tile_size.
