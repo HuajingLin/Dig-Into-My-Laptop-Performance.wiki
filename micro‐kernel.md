@@ -37,3 +37,6 @@ n      naive     tiled     simd      threaded  micro-kernel  (GFLOP/s)
 1536   0.80      15.47     22.96     76.25     166.76      max|diff|=2.7e-05
                    19.34x     1.48x     3.32x     2.19x       (speedup over previous stage)
 ```
+> [!IMPORTANT]
+> In conclusion:   
+> Stage 5: register-blocked + persistent pool, performance improvement of 2 to 3 times.
