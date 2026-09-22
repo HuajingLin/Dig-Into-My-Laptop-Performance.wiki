@@ -27,13 +27,13 @@ max|diff| should stay tiny (floating-point rounding only, ~1e-2 or less even at 
 n      naive     tiled     simd      threaded  micro-kernel  (GFLOP/s)
  ----------------------------------------------------------------------------------------
 256    2.15      23.04     36.90     59.56     97.09       max|diff|=5.7e-06
-                   10.71x     1.60x     1.61x     1.63x   (speedup over previous stage)
+                   10.71x     1.60x     1.61x     1.63x       (speedup over previous stage)
 512    2.06      21.28     29.89     100.64    143.19      max|diff|=9.5e-06
-                   10.33x     1.40x     3.37x     1.42x   (speedup over previous stage)
+                   10.33x     1.40x     3.37x     1.42x       (speedup over previous stage)
 768    2.00      20.11     30.60     118.59    193.36      max|diff|=1.7e-05
-                   10.06x     1.52x     3.87x     1.63x   (speedup over previous stage)
+                   10.06x     1.52x     3.87x     1.63x       (speedup over previous stage)
 1024   1.13      18.48     25.40     79.54     255.86      max|diff|=1.9e-05
-                   16.35x     1.37x     3.13x     3.22x   (speedup over previous stage)
+                   16.35x     1.37x     3.13x     3.22x       (speedup over previous stage)
 1536   0.80      15.47     22.96     76.25     166.76      max|diff|=2.7e-05
-                   19.34x     1.48x     3.32x     2.19x   (speedup over previous stage)
+                   19.34x     1.48x     3.32x     2.19x       (speedup over previous stage)
 ```
