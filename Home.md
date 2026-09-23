@@ -1,5 +1,5 @@
 Welcome to my wiki!
 
-It currently has only one page.
-(Click the link on the right.)
+The full version is at [Dig into My Laptop's Performance](https://github.com/HuajingLin/Dig-Into-My-Laptop-Performance/wiki/Dig-into-My-Laptop's-Performance).
+
 
