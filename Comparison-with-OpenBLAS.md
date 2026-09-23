@@ -27,7 +27,7 @@ cblas_sgemm performs single-precision floating-point matrix multiplication: C = 
 (4) The part people usually get wrong: control thread count explicitly
 OpenBLAS multithreads internally by default (via its own pthread or OpenMP backend), completely independent of your code. If you don't pin it down, you're not comparing what you think you're comparing:
 ```diff
-- for a fair fight against matmul_threaded / matmul_micro_kernel
+- for a fair fight against matmul_micro_kernel
 openblas_set_num_threads(hw_threads); //The same number of threads is used when comparing the two.
 ```
 
@@ -106,5 +106,5 @@ n     my_matmul OpenBLAS    (GFLOP/s)
 
 > [!IMPORTANT]
 > In conclusion:   
-> Comparison with OpenBLAS: OpenBLAS is faster than mine 1-2x.  I lost.   
+> Comparison with OpenBLAS: OpenBLAS is faster than mine 1-2x.  $\color{red}{\text{I lost.}}$   
 > OpenBLAS's GEMM kernels are hand-written in assembly per microarchitecture, use much wider register blocking than my 8×8 tile, often saturate AVX-512 where available, and pack A/B into cache-friendly layouts before the compute even starts (a technique — "packing" ).
