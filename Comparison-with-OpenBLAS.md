@@ -106,5 +106,5 @@ n     my_matmul OpenBLAS    (GFLOP/s)
 
 > [!IMPORTANT]
 > In conclusion:   
-> Comparison with OpenBLAS: OpenBLAS is faster than mine 1-2x.  I lost.
-> OpenBLAS's GEMM kernels are hand-written in assembly per microarchitecture, use much wider register blocking than your 4×8 tile, often saturate AVX-512 where available, and pack A/B into cache-friendly layouts before the compute even starts (a technique — "packing" — your Stage 5 doesn't do yet).
+> Comparison with OpenBLAS: OpenBLAS is faster than mine 1-2x.  I lost.   
+> OpenBLAS's GEMM kernels are hand-written in assembly per microarchitecture, use much wider register blocking than my 8×8 tile, often saturate AVX-512 where available, and pack A/B into cache-friendly layouts before the compute even starts (a technique — "packing" ).
