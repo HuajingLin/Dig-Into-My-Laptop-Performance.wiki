@@ -459,7 +459,7 @@ $\color{green}{\text{The real bottleneck is FMA throughput, so an 8×8 won't yie
 > In conclusion:   
 > Stage 5: register-blocked + persistent pool, performance improvement of 2 to 3 times.
 
-# Comparison with OpenBLAS
+# 6.Comparison with OpenBLAS
 
 (1) Install OpenBLAS
 Linux (Debian/Ubuntu):
