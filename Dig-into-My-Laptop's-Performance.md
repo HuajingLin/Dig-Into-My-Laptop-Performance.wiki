@@ -570,8 +570,41 @@ n     my_matmul OpenBLAS    (GFLOP/s)
 > Comparison with OpenBLAS: OpenBLAS is faster than mine 1-2x.  $\color{red}{\text{I lost.}}$   
 > OpenBLAS's GEMM kernels are hand-written in assembly per microarchitecture, use much wider register blocking than my 8×8 tile, often saturate AVX-512 where available, and pack A/B into cache-friendly layouts before the compute even starts (a technique — "packing" ).
 
-# 7. Roofline Plot
+# 7. Roofline model
+How to use the "perf stat" tool to plot a Roofline model and determine whether performance bottlenecks are limited by memory bandwidth or computational capacity.    
+    
+### 1.  peak_gflops.cpp   
+Measure the actual GFLOPS achieved under sustained high load.  
+```diff
+$ ./build/peak_gflops --threads=1
+threads=1 elapsed_seconds=1.500 total_fma_instrs=12863078400 peak_compute_gflops=137.19 CSV, peak_compute_gflops,137.19
 
-Coming soon...   
+ ./build/peak_gflops
+threads=8 elapsed_seconds=1.500 total_fma_instrs=49346904064 peak_compute_gflops=526.20 CSV,peak_compute_gflops,526.20
+```
 
+### 2. stream_bandwidth.cpp    
+Measures this machine's actual sustained DRAM bandwidth (GB/s) for the Roofline model's diagonal ceiling (slope = peak GB/s), using the classic STREAM Triad kernel: a[i] = b[i] + scalar * c[i].    
+```diff
+$ ./build/stream_bandwidth
+threads=8 array_mb=256 passes=26 best_pass_seconds=0.0568 peak_bandwidth_gbps=14.37 CSV,peak_bandwidth_gbps,14.37
+```
+### 3. collect roofline data
+default Sizes: 256, 512, 1024.
+```diff
+$ LLC_EVENTS="cache-misses" STAGES="tiled simd threaded micro_kernel" ./tools/collect_roofline_data.sh
+```
+### 4. roofline plot 
+```diff
+$ python3 tools/roofline_plot.py roofline_data.csv --peak-gflops=526.20 --peak-gbps=14.37 --peak-gflops-1thread=137.19 --out=roofline.png
+```
+roofline.png   
 <img width="965" height="699" alt="Image" src="https://github.com/user-attachments/assets/7e4c6618-6d13-4519-b59a-2aa9788ec882" />
+
+### 5. Micro-kernel: It is already very close to the single-core computational roof. The micro-kernel itself effectively utilizes the CPU's vector computing resources.
+### 6. '-march=native' Changed to '-march=skylake-avx512'.    
+<img width="1067" height="763" alt="Image" src="https://github.com/user-attachments/assets/28d25a92-4488-4930-b7da-610115c02e9c" />
+    
+The micro-kernel still achieved the highest performance at ~150 GFLOP/s—and was even slightly faster.   
+Therefore, `-march=skylake-avx512` did not fundamentally resolve the SIMD/tiling/threading issues.     
+
