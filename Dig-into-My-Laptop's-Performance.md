@@ -7,7 +7,7 @@ This project aims to dig into my laptop's performance.
 
 > [!TIP]
 > ### Software environment: 
->OS: WSL2 Ubuntu 26.04.1 LTS   
+>OS: $\color{orange}{\text{WSL2 Ubuntu 26.04.1 LTS}}$   
 >OS: Windows 11 Pro,  Version:25H2   
 >System type:  64-bit operating system, x64-based processor   
 
@@ -390,7 +390,7 @@ n      naive GFLOP/s    tiled GFLOP/s    simd GFLOP/s     threaded GFLOP/s tiled
 > Stage 4: threaded, performance improvement of 2 to 4 times.
 
 
-# Stage 5 — register-blocked + persistent pool
+# Stage 5: register-blocked + persistent pool
 Partitions rows into contiguous, tile-aligned chunks across the pool's worker threads -- same static partitioning scheme as Stage 4's matmul_threaded, just dispatched through a persistent pool instead of std::thread's create/join per call.
     
 4x8 register-blocked micro-kernel -- 4x more FMAs per B load -- run on a persistent thread pool created once, not per call.    
@@ -459,7 +459,7 @@ $\color{green}{\text{The real bottleneck is FMA throughput, so an 8×8 won't yie
 > In conclusion:   
 > Stage 5: register-blocked + persistent pool, performance improvement of 2 to 3 times.
 
-# 6.Comparison with OpenBLAS
+# 6. Comparison with OpenBLAS
 
 (1) Install OpenBLAS
 Linux (Debian/Ubuntu):
@@ -569,3 +569,9 @@ n     my_matmul OpenBLAS    (GFLOP/s)
 > In conclusion:   
 > Comparison with OpenBLAS: OpenBLAS is faster than mine 1-2x.  $\color{red}{\text{I lost.}}$   
 > OpenBLAS's GEMM kernels are hand-written in assembly per microarchitecture, use much wider register blocking than my 8×8 tile, often saturate AVX-512 where available, and pack A/B into cache-friendly layouts before the compute even starts (a technique — "packing" ).
+
+# 7. Roofline Plot
+
+Coming soon...   
+
+<img width="965" height="699" alt="Image" src="https://github.com/user-attachments/assets/7e4c6618-6d13-4519-b59a-2aa9788ec882" />
