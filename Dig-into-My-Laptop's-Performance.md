@@ -573,7 +573,7 @@ n     my_matmul OpenBLAS    (GFLOP/s)
 # 7. Roofline model
 How to use the "perf stat" tool to plot a Roofline model and determine whether performance bottlenecks are limited by memory bandwidth or computational capacity.    
     
-### 1.  peak_gflops.cpp   
+## (1)  peak_gflops.cpp   
 Measure the actual GFLOPS achieved under sustained high load.  
 ```diff
 $ ./build/peak_gflops --threads=1
@@ -583,28 +583,98 @@ threads=1 elapsed_seconds=1.500 total_fma_instrs=12863078400 peak_compute_gflops
 threads=8 elapsed_seconds=1.500 total_fma_instrs=49346904064 peak_compute_gflops=526.20 CSV,peak_compute_gflops,526.20
 ```
 
-### 2. stream_bandwidth.cpp    
+## (2) stream_bandwidth.cpp    
 Measures this machine's actual sustained DRAM bandwidth (GB/s) for the Roofline model's diagonal ceiling (slope = peak GB/s), using the classic STREAM Triad kernel: a[i] = b[i] + scalar * c[i].    
 ```diff
 $ ./build/stream_bandwidth
 threads=8 array_mb=256 passes=26 best_pass_seconds=0.0568 peak_bandwidth_gbps=14.37 CSV,peak_bandwidth_gbps,14.37
 ```
-### 3. collect roofline data
+## (3) collect roofline data
 default Sizes: 256, 512, 1024.
 ```diff
 $ LLC_EVENTS="cache-misses" STAGES="tiled simd threaded micro_kernel" ./tools/collect_roofline_data.sh
 ```
-### 4. roofline plot 
+## (4) roofline plot 
 ```diff
 $ python3 tools/roofline_plot.py roofline_data.csv --peak-gflops=526.20 --peak-gbps=14.37 --peak-gflops-1thread=137.19 --out=roofline.png
 ```
-roofline.png   
+## roofline.png   
 <img width="965" height="699" alt="Image" src="https://github.com/user-attachments/assets/7e4c6618-6d13-4519-b59a-2aa9788ec882" />
 
-### 5. Micro-kernel: It is already very close to the single-core computational roof. The micro-kernel itself effectively utilizes the CPU's vector computing resources.
-### 6. '-march=native' Changed to '-march=skylake-avx512'.    
+#### Micro-kernel: It is already very close to the single-core computational roof. The micro-kernel itself effectively utilizes the CPU's vector computing resources.
+    
+# 8. Optimize micro_kernel 
+## (1) '-march=native' Changed to '-march=skylake-avx512'.    
 <img width="1067" height="763" alt="Image" src="https://github.com/user-attachments/assets/28d25a92-4488-4930-b7da-610115c02e9c" />
     
 The micro-kernel still achieved the highest performance at ~150 GFLOP/s—and was even slightly faster.   
-Therefore, `-march=skylake-avx512` did not fundamentally resolve the SIMD/tiling/threading issues.     
+Therefore, `-march=skylake-avx512` did not fundamentally resolve the SIMD/tiling/threading issues. 
 
+## (2) Change 8 × 8 to 4 × 32 register blocks
+### The modification involves changing the computation within the tile to use 4 × 32 register blocks:
+4 rows of C   
+2 `__m512` registers per row   
+A total of 8 ZMM accumulators   
+C remains in the registers throughout the k-loop   
+For each k-iteration, only 2 B-vectors need to be loaded, followed by 8 FMA operations   
+C is stored only at the very end   
+
+```diff
+# Sample output (11th Gen Intel i7-1185G7):
+hardware_concurrency() reports 8 threads
+n     naive     tiled     simd      threaded  micro_kernel blas-Nt     (GFLOP/s)
+ ----------------------------------------------------------------------------------------
+256   2.18      23.01     38.38     9.27      133.25       2.80        max|diff|=5.7e-06
+                10.54x    1.67x     0.24x     14.37x       0.02x       (speedup over previous stage)
+512   2.06      19.70     30.66     110.87    238.88       68.01       max|diff|=3.4e-05
+                9.56x     1.56x     3.62x     2.15x        0.28x       (speedup over previous stage)
+768   1.94      19.90     31.10     103.99    358.97       39.60       max|diff|=6.9e-05
+                10.27x    1.56x     3.34x     3.45x        0.11x       (speedup over previous stage)
+1024  1.14      19.54     26.24     94.56     265.56       240.58      max|diff|=8.8e-05
+                17.14x    1.34x     3.60x     2.81x        0.91x       (speedup over previous stage)
+1536  0.83      15.85     23.26     112.04    276.61       249.17      max|diff|=1.1e-04
+                19.14x    1.47x     4.82x     2.47x        0.90x       (speedup over previous stage)
+```
+$\color{green}{\text{micro-kernel performance has been boosted.}}$
+
+## run a single stage to compare with OpenBLAS
+```bash
+- exampe:
+$./build/dig_perf --stage="micro_kernel" --n="1024" --iters="50"
+$./build/dig_perf --stage="blas-Nt" --n="1024" --iters="50"
+
+n     micro_kernel OpenBLAS    (GFLOP/s)
+ ------------------------------------------------
+1024  264.16       169.20      
+                      0.64x   (speedup)
+2048  305.47       388.62      
+                      1.27x   (speedup)
+```
+
+## Roofline model
+<img width="1068" height="766" alt="Image" src="https://github.com/user-attachments/assets/5c3da7cb-a5cf-4c9b-8bdb-277cf6e47815" />
+   
+With threading and n=1024, it remains compute-bound rather than memory-bandwidth-bound.   
+   
+## For Sizes: 256 512 1024 2048
+<img width="1075" height="768" alt="Image" src="https://github.com/user-attachments/assets/4281cc2f-7db6-42ed-8c93-088fa44e7857" />
+   
+judging from the Roofline plot, `micro_kernel` has entered a region of quite good computational throughput.
+Based on the `micro_kernel` data point in the Roofline plot:   
+Memory bandwidth ceiling = 14.4 GB/s   
+N-thread compute ceiling = 526.2 GFLOP/s   
+1-thread compute ceiling = 137.2 GFLOP/s   
+High-performance point for `micro_kernel` ≈ 230–250 GFLOP/s   
+Corresponding AI (Arithmetic Intensity) ≈ 200–300 FLOP/byte   
+```diff
+- The Roofline determination is: P_roof = min(P_compute, AI × BW)   
+For example, AI (Arithmetic Intensity) take: AI≈200   
+So, the performance permitted by the memory bandwidth is: 200×14.4=2880 GFLOP/s
+for calculating the ceiling, there is only: 526.2 GFLOP/s
+2880 ≫ 526.2
+
+Therefore, the factor that truly limits performance is the compute ceiling.
+My micro_kernel achieves approximately: 230–250 GFLOP/s
+- It is in the compute-bound region but has not yet reached the multithreaded computing limit.
+```
+## End.
