@@ -65,4 +65,7 @@ $\color{green}{\text{The real bottleneck is FMA throughput, so an 8×8 won't yie
 
 > [!IMPORTANT]
 > In conclusion:   
-> Stage 5: register-blocked + persistent pool, performance improvement of 2 to 3 times.
+> Stage 5: register-blocked + persistent pool, performance improvement of 2 to 3 times.   
+> You can experiment with:   
+4 × 16   
+8 × 16
